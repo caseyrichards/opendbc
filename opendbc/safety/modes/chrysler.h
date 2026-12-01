@@ -92,7 +92,14 @@ static void chrysler_rx_hook(const CANPacket_t *msg) {
   // enter controls on rising edge of ACC, exit controls on ACC off
   const unsigned int das_3_bus = (safety_setup.chrysler_platform == CHRYSLER_PACIFICA) ? 0U : 2U;
   if (msg_matches(msg, chrysler_get_addrs()->DAS_3, das_3_bus)) {
+    // MADS (casey fork, Pacifica only): the ACC main button (ACC_AVAILABLE, bit 20) is a
+    // second engagement edge alongside ACC_ACTIVE (bit 21, cruise set), matching openpilot's
+    // engagement logic so the panda and openpilot agree on controls_allowed whenever ACC
+    // main is on. This prevents the Controls Mismatch alert on ACC-main-only engagement.
     bool cruise_engaged = GET_BIT(msg, 21U);
+    if (safety_setup.chrysler_platform == CHRYSLER_PACIFICA) {
+      cruise_engaged = cruise_engaged || GET_BIT(msg, 20U);
+    }
     pcm_cruise_check(cruise_engaged);
   }
 
